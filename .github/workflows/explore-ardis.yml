@@ -1,0 +1,85 @@
+name: explore-ardis
+
+# Downloads the ARDIS date-string archives (pinned commit), validates and maps them,
+# and publishes an exploratory report. Manual trigger only.
+#
+# ARDIS licence: research use only, no redistribution (docs/datasets/ardis.md).
+# Artifacts of a public repository can be downloaded by any signed-in GitHub user,
+# so only aggregate outputs are uploaded by default. Image sample grids and the
+# per-image manifest are dataset derivatives and are uploaded only on request.
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload_dataset_derivatives:
+        description: "Also upload image sample grids and the per-image manifest (licence: no redistribution)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  explore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ROOT: data/ardis
+      OUT: data/ardis/report
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Install locked dependencies
+        run: uv sync --locked
+
+      - name: Unit tests
+        run: uv run pytest -q
+
+      - name: Download, validate and map
+        run: uv run python -m swedish_htr.ardis --root "$ROOT" | tee ingest.log
+
+      - name: Exploratory analysis
+        if: always()
+        run: uv run python -m swedish_htr.ardis_explore --root "$ROOT" --out "$OUT"
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "## ARDIS ingestion"
+            echo
+            echo "Repository commit \`${GITHUB_SHA::8}\`, run ${GITHUB_RUN_ID}, $(date -u +%Y-%m-%dT%H:%M:%SZ), \`$(uv --version)\`, Python $(uv run python -c 'import platform; print(platform.python_version())')."
+            echo
+            echo '```'
+            cat ingest.log 2>/dev/null || echo "ingestion did not run"
+            echo '```'
+            echo
+            cat "$OUT/report.md" 2>/dev/null || echo "No report generated."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload aggregate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ardis-report
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ingest.log
+            ${{ env.ROOT }}/ingest_report.json
+            ${{ env.OUT }}/report.md
+            ${{ env.OUT }}/stats.json
+            ${{ env.OUT }}/plots/
+
+      - name: Upload dataset derivatives (opt-in)
+        if: always() && inputs.upload_dataset_derivatives
+        uses: actions/upload-artifact@v4
+        with:
+          name: ardis-derivatives-private
+          retention-days: 3
+          if-no-files-found: warn
+          path: |
+            ${{ env.ROOT }}/manifest.csv
+            ${{ env.OUT }}/samples/
