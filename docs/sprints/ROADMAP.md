@@ -10,8 +10,8 @@ Proposed future work. Every entry is **`OPEN`** (a decision the owner has not ma
 | Research question | Which capability does the project demonstrate beyond ARDIS (line-level HTR, page-level transcription, structured field extraction)? | — | `OPEN` |
 | Further source material | Which other collections, periods and document types, under which licences and personal-data constraints? | Research question | `OPEN` |
 | Evaluation protocol | Metrics, splits and baselines. Sprint 1.1 proposes a volume-grouped split, exact-string accuracy, digit CER and per-position accuracy | — | `OPEN` |
-| Model approach | Sprint 1.1 proposes a small CNN with positional heads vs CRNN+CTC, trained on CPU | Evaluation protocol | `OPEN` |
-| ML framework | PyTorch (CPU wheel) for the first experiment? | Model approach | `OPEN` |
+| Model approach | First experiment: small CNN with four digit heads (`[USER]` 2026-12-22). CRNN+CTC and TrOCR are later candidates | Evaluation protocol | `APPROVED` for Sprint 1.2 |
+| ML framework | PyTorch, CPU-only wheel, training on GitHub-hosted ubuntu-latest; no paid GPU | — | `APPROVED` (`[USER]` 2026-12-22) |
 | Compute | GitHub-hosted ubuntu-latest, CPU only, no external GPU (constraint given in Sprint 1.1) | — | `APPROVED` (`[USER]` 2026-12-21) |
 | Experiment tracking | Plain run directories, or a tracking tool once experiments exist? | First experiment | `OPEN` |
 
