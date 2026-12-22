@@ -1,0 +1,120 @@
+name: train-ardis-cnn
+
+# Trains and evaluates the Sprint 1.2 four-head year CNN on ARDIS date strings.
+# CPU only, GitHub-hosted ubuntu-latest, manual trigger only, no secrets.
+#
+# ARDIS licence: research use only, no redistribution (docs/datasets/ardis.md).
+# Artifacts of a public repository can be downloaded by any signed-in GitHub user,
+# so only aggregate metrics, plots and the run configuration are uploaded.
+# Images, labels and per-image predictions are never uploaded. Model weights are
+# uploaded only on explicit opt-in, with short retention; check the licence before
+# publishing them anywhere else.
+#
+# Inputs reach the shell through environment variables, never through ${{ }} in run:.
+
+on:
+  workflow_dispatch:
+    inputs:
+      config:
+        description: "Training config (TOML)"
+        type: string
+        default: configs/ardis_year_cnn.toml
+      epochs:
+        description: "Override epochs (empty = config value)"
+        type: string
+        default: ""
+      batch_size:
+        description: "Override batch size (empty = config value)"
+        type: string
+        default: ""
+      seed:
+        description: "Override seed (empty = config value)"
+        type: string
+        default: ""
+      smoke:
+        description: "Smoke test: tiny subset, 1 epoch"
+        type: boolean
+        default: true
+      final_test:
+        description: "Evaluate the best checkpoint once on the held-out test split"
+        type: boolean
+        default: false
+      upload_checkpoint:
+        description: "Also upload model weights (opt-in, 3-day retention)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      ROOT: data/ardis
+      RUN_DIR: runs/gha-${{ github.run_id }}-${{ github.run_attempt }}
+      CONFIG: ${{ inputs.config }}
+      EPOCHS: ${{ inputs.epochs }}
+      BATCH_SIZE: ${{ inputs.batch_size }}
+      SEED: ${{ inputs.seed }}
+      SMOKE: ${{ inputs.smoke }}
+      FINAL_TEST: ${{ inputs.final_test }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Install locked dependencies
+        run: uv sync --locked
+
+      - name: Unit tests
+        run: uv run pytest -q
+
+      - name: Download, validate and map ARDIS
+        run: uv run python -m swedish_htr.ardis --root "$ROOT"
+
+      - name: Train and evaluate
+        run: |
+          args=(--config "$CONFIG" --root "$ROOT" --run-dir "$RUN_DIR")
+          if [ -n "$EPOCHS" ]; then args+=(--epochs "$EPOCHS"); fi
+          if [ -n "$BATCH_SIZE" ]; then args+=(--batch-size "$BATCH_SIZE"); fi
+          if [ -n "$SEED" ]; then args+=(--seed "$SEED"); fi
+          if [ "$SMOKE" = "true" ]; then args+=(--smoke); fi
+          if [ "$FINAL_TEST" = "true" ]; then args+=(--final-test); fi
+          uv run python -m swedish_htr.year_cnn "${args[@]}"
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "## ARDIS year CNN"
+            echo
+            echo "Repository commit \`${GITHUB_SHA::8}\`, run ${GITHUB_RUN_ID}, $(date -u +%Y-%m-%dT%H:%M:%SZ), runner $(nproc) CPUs."
+            echo
+            cat "$RUN_DIR/summary.md" 2>/dev/null || echo "No summary generated."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload aggregate metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: year-cnn-metrics
+          retention-days: 30
+          if-no-files-found: warn
+          path: |
+            ${{ env.RUN_DIR }}/config.json
+            ${{ env.RUN_DIR }}/environment.json
+            ${{ env.RUN_DIR }}/history.json
+            ${{ env.RUN_DIR }}/metrics.json
+            ${{ env.RUN_DIR }}/summary.md
+            ${{ env.RUN_DIR }}/plots/
+
+      - name: Upload model weights (opt-in)
+        if: success() && inputs.upload_checkpoint
+        uses: actions/upload-artifact@v4
+        with:
+          name: year-cnn-weights-private
+          retention-days: 3
+          if-no-files-found: error
+          path: ${{ env.RUN_DIR }}/best.pt
