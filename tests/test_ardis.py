@@ -95,8 +95,8 @@ def test_repair_mojibake():
 
 def test_volume_of():
     assert ardis.volume_of("DateLocated_v115583a.b120.s6") == "v115583a"
-    assert ardis.volume_of("T_v120849.b1990.s192") == "v120849"
-    assert ardis.volume_of("v120990.b1910") == "v120990"
+    assert ardis.volume_of("T_v123456.b0010.s001") == "v123456"  # synthetic
+    assert ardis.volume_of("v654321.b0020") == "v654321"
     assert ardis.volume_of("scan_001") == ""
 
 
@@ -202,6 +202,8 @@ def test_explore_report(dataset):
     assert stats["year_counts"] == {"1898": 2, "1902": 2, "1903": 1, "1939": 1}
     assert stats["digit_by_position"][3] == {"2": 2, "3": 1, "8": 2, "9": 1}
     assert stats["volumes"] == 3
+    assert "near_duplicate_label_conflicts" not in stats  # image ids stay out of CI uploads
+    assert (root / "report" / "near_duplicate_conflicts.json").is_file()
     assert (root / "report" / "report.md").is_file()
     assert (root / "report" / "samples" / "left_right_pairs.png").is_file()
     assert len(list((root / "report" / "plots").glob("*.png"))) == 6

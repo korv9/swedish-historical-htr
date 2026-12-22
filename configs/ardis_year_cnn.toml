@@ -3,7 +3,7 @@
 [data]
 split_file = "configs/splits/ardis-v1.json"
 scheme = "grouped"                     # grouped | cross_part
-suspected_label_errors = "docs/datasets/ardis-suspected-label-errors.csv"
+suspected_label_errors = "data/ardis/suspected-label-errors.csv"   # local, gitignored: ARDIS ids may not be redistributed
 
 [train]
 seed = 1

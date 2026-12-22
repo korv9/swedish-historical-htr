@@ -179,3 +179,11 @@ def test_test_split_is_guarded(tmp_path):
     assert (tmp_path / "r" / "plots" / "confusion_test.png").exists()
     with pytest.raises(year_cnn.RunError, match="already evaluated"):
         year_cnn.train(cfg, root, tmp_path / "r", resume=True, final_test=True)
+
+
+def test_missing_suspected_list_skips_exclusion_metric(tmp_path):
+    _, split_file = make_dataset(tmp_path / "d")
+    cfg = config(split_file, tmp_path, epochs=1, suspected_label_errors=str(tmp_path / "none.csv"))
+    m = year_cnn.train(cfg, tmp_path / "d", tmp_path / "r")
+    assert "unavailable" in m["val"]["model"]["excluding_suspected_label_errors"]
+    assert "not computed" in (tmp_path / "r" / "summary.md").read_text(encoding="utf-8")

@@ -82,4 +82,5 @@ jobs:
           if-no-files-found: warn
           path: |
             ${{ env.ROOT }}/manifest.csv
+            ${{ env.OUT }}/near_duplicate_conflicts.json
             ${{ env.OUT }}/samples/

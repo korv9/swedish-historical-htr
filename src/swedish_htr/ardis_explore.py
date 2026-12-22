@@ -3,7 +3,8 @@
 Usage:
     uv run python -m swedish_htr.ardis_explore --root data/ardis --out data/ardis/report
 
-Writes report.md, stats.json and plots/*.png to --out, and image sample grids to
+Writes report.md, stats.json (aggregates), near_duplicate_conflicts.json (image ids) and
+plots/*.png to --out, and image sample grids to
 --out/samples/. Sample grids contain dataset images: the ARDIS licence forbids
 redistribution, so keep them private (docs/datasets/ardis.md).
 """
@@ -435,6 +436,12 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     rows = load_manifest(args.root / "manifest.csv")
     stats = compute_stats(rows, args.root)
+    # Image ids with labels are a dataset derivative (no redistribution): keep them out of the
+    # aggregate stats.json that CI uploads by default.
+    conflicts = stats.pop("near_duplicate_label_conflicts")
+    (out / "near_duplicate_conflicts.json").write_text(
+        json.dumps(conflicts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     (out / "stats.json").write_text(
         json.dumps(stats, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
