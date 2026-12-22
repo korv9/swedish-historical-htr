@@ -13,7 +13,10 @@ The owner ordered a rectangular export from the SwedPop portal: database **Rotem
   - Do not distribute the data, or any part of it, to third parties.
   - No commercial use.
   - Use the data only for the purpose stated in the order.
-  - Publications must cite SwedPop as the data provider and the Demographic Database (DDB), Umeå University, as the repository holder. Recommended citation: SwedPop, *Version 4 of Harmonised Data in SwedPop* [Dataset], DDB, Umeå University, <https://doi.org/10.48524/SWEDPOP-V4-0>. The citation page names harmonised data version 4, but this export's metadata says `2.0, 2026-01-15`. Confirm the version to cite against the order confirmation.
+  - Publications must cite SwedPop as the data provider and the Demographic Database (DDB), Umeå University, as the repository holder. Citation used by this project (from the official [DOI landing page](https://swedpop.se/doi-for-swedpop-4-0/), checked 2026-12-22):
+    > SwedPop. (2026). *Version 4 of Harmonised Data in SwedPop.* (Version 4). [Dataset]. Demographic Data Base (DDB), Umeå University. <https://doi.org/10.48524/SWEDPOP-V4-0>
+  - Component versions are separate. The landing page lists the Rotemannen database as version 2.0 (2025-11-20) within SwedPop harmonised data (IDS) version 4.0. The owner verified this mapping against the official version documentation.
+  - The export's own metadata gives `2.0, 2026-01-15` for the Rotemannen rectangular data. The version number agrees with Rotemannen 2.0. The same field gives `2.0` for SDB and SEDD as well, which the landing page lists as database version 3.0, so the field is read as the release of the rectangular files, not of each database.
 - **Local only:**
   - Raw files, code lists, individual-level records and anything derived from them, including page tables and aligned cells.
   - All of it lives under the gitignored `data/` folder: `data/raw/` and `data/raw/swedpop-codelists/`.
