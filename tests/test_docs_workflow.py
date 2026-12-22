@@ -21,7 +21,7 @@ def repo(tmp_path):
     """A copy of the workflow docs, safe to break."""
     for name in ("AGENTS.md", "CLAUDE.md", "GEMINI.md", "README.md", "pyproject.toml"):
         shutil.copy(ROOT / name, tmp_path / name)
-    for folder in (".claude", ".github", "configs", "docs", "scripts", "src"):
+    for folder in (".claude", ".github", "configs", "docs", "scripts", "src", "tests"):
         shutil.copytree(ROOT / folder, tmp_path / folder)
     return tmp_path
 

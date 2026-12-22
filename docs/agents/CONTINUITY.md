@@ -4,16 +4,15 @@ Active handover. Replace stale lines instead of appending history (keep under ~3
 Sprint history lives in [docs/sprints/README.md](../sprints/README.md); open decisions in [ROADMAP.md](../sprints/ROADMAP.md).
 
 ## Active Work
-- **Sprint 1.2 Baseline CNN** (`VERIFIED`, branch `sprint/1.2-baseline-cnn-year-recognition`). `[USER]` 2026-12-22 approved push, PR and merge.
-  - `2026-12-22 [TOOL]` CI runs 50942087712 (grouped, test 91.10 %) and 50942099384 (cross-part, Part III test 88.55 %).
-  - The test split has been evaluated once per configuration. Do not re-evaluate it after changes.
-  - `2026-12-22 [TOOL]` Sprints 1.0/1.1 are merged (PR #1 `d127294`, PR #2 `2d7d02f`), and `explore-ardis` is CI verified (run 50940840263).
+- **Sprint 1.3 SwedPop** (`VERIFIED`). Branch `sprint/1.3-swedpop-exploration-archival-linkage`, PR open. `[USER]` Do not merge before the publication review.
+  - The public docs are sanitised: methodology, schema and synthetic ids only.
+  - Measured findings are local: `data/swedpop/report/` (including `findings/`).
+- **Sprint 1.2** is merged (PR #3, `046a9f7`). Its test split has been evaluated once per configuration; do not re-evaluate it.
 - Local data lives in the ignored `data/` folder:
   - `data/ardis/`: recreatable.
-  - `data/raw/rotemansarkivet/`: owner PDFs.
-  - `data/raw/*.csv` plus the documentation PDF: SwedPop, restricted. Never commit or upload.
-- Untracked owner files sit in the repository root: the `SwedPop-*.csv/xlsx` code lists. `/data/` does not cover them; never stage them.
+  - `data/raw/rotemansarkivet/`: CC BY scans, Stockholmskällan post 8502.
+  - SwedPop: `data/raw/*.csv`, the documentation PDF and `data/raw/swedpop-codelists/`. Restricted: never commit or upload it, and never print records.
 
 ## Open Decisions / Blockers
-- `[USER]` 2026-12-22: ARDIS-trained weights are not published until explicit permission or clear terms exist.
-- `[USER]` 2026-12-22: Stockholmskällan post 8502 scans are CC BY; attribution in [rotemansarkivet.md](../datasets/rotemansarkivet.md).
+- `[USER-REVIEW]` Publication review of SwedPop aggregates. The SwedPop terms forbid distributing the data or any part of it to third parties.
+- `[USER]` 2026-12-22: ARDIS-trained weights stay unpublished until there is explicit permission or clear terms.
