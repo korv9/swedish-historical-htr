@@ -22,6 +22,7 @@ uv run python scripts/verify.py full    # adds lockfile check, all tests, packag
 uv run python -m swedish_htr.ardis          # download, verify and map ARDIS into data/ardis
 uv run python -m swedish_htr.ardis_explore  # report, plots and samples in data/ardis/report
 uv run python -m swedish_htr.year_cnn --run-dir runs/<name> --smoke   # train/evaluate the year CNN
+uv run python -m swedish_htr.ledger_pilot                         # Sprint 1.4: ledger 07393 table extraction (local data)
 ```
 
 The same steps run remotely through the manual GitHub Actions workflows `explore-ardis` and `train-ardis-cnn` (CPU, ubuntu-latest).
@@ -30,7 +31,7 @@ The same steps run remotely through the manual GitHub Actions workflows `explore
 
 | Path | Contents |
 |---|---|
-| `src/swedish_htr/` | Python package: `ardis` (ingestion), `ardis_explore` (exploratory analysis), `splits`, `year_metrics`, `year_cnn` (Sprint 1.2 baseline), `swedpop`, `swedpop_explore` (Sprint 1.3, local restricted data) |
+| `src/swedish_htr/` | Python package: `ardis` (ingestion), `ardis_explore` (exploratory analysis), `splits`, `year_metrics`, `year_cnn` (Sprint 1.2 baseline), `swedpop`, `swedpop_explore` (Sprint 1.3, local restricted data), `ledger_table`, `ledger_pilot` (Sprint 1.4 table extraction) |
 | `configs/` | Training configs and versioned split files |
 | `.github/workflows/` | Manual remote ARDIS exploration and year-CNN training |
 | `docs/datasets/` | Dataset documentation |

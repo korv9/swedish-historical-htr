@@ -22,7 +22,10 @@ Proposed future work. Every entry is **`OPEN`** (a decision the owner has not ma
 | Priority | Opportunity | Value | Dependencies & Risks | Status |
 |---|---|---|---|---|
 | **P1** | Year model for pre-1891 dates (Rotemansarkivet: 1796–1883 birth years, 2-digit move dates) | ARDIS model has never seen 17xx/1800–1889 digit pairs | Needs labelled or synthetic data | `PROPOSED` |
-| **P1** | Pilot row/cell alignment on ledger 07393 paired with ROTEMAN_ID registered years: first image-aligned weak labels | Turns SwedPop weak labels into an evaluation set | Classical CV; CC BY scans | `APPROVED` (Sprint 1.4) |
+| **P1** | Pilot row/cell alignment on ledger 07393 paired with ROTEMAN_ID registered years: first image-aligned weak labels | Turns SwedPop weak labels into an evaluation set | Classical CV; CC BY scans | `DONE` (Sprint 1.4, local) |
+| **P1** | Human yes/no review of the ledger 07393 crops against registered years (local review sheet) | First measured weak-label reliability; turns crops into verified ground truth | Owner or reviewer time; SwedPop data stays local | `PROPOSED` |
+| **P1** | Strike-through guard and sub-row splitting in the row detector | Removes the main undetected geometry failure | Needs more annotated folios | `PROPOSED` |
+| **P2** | Extend extraction to further ledgers (in- and out-of-distribution candidates, Sprint 1.3) | Generalisation and a larger evaluation set | Volumes must be obtained from Stadsarkivet; licence per item | `PROPOSED` |
 | **P2** | Repeat Sprint 1.2 runs with more seeds and epochs | Spread and convergence evidence | CI time only | `PROPOSED` |
 | **P2** | Continuous integration running `scripts/verify.py full` on pull requests | Verification no longer depends on the local machine | Needs a first pushed branch | `PROPOSED` |
 | **P3** | Label-noise audit of a larger stratified sample | Bounds evaluation error | Manual effort | `PROPOSED` |
