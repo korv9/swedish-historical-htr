@@ -1,0 +1,10 @@
+# Source, configuration and documentation: LF everywhere, whatever the editor's platform.
+* text=auto eol=lf
+
+# Binary research artifacts, in case one is ever committed deliberately.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.tif binary
+*.tiff binary
+*.pdf binary

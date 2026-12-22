@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+
+# Local environment and secrets (never committed)
+.env
+.env.*
+
+# Verification logs and scratch output
+/tmp/
+
+# Research data and artifacts: kept outside Git (docs/engineering.md#artifact-management)
+/data/
+/runs/
+/models/
+*.ckpt
+*.pt
+*.pth
+*.safetensors
+*.onnx
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

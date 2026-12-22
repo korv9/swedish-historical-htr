@@ -1,0 +1,25 @@
+# Roadmap
+
+Proposed future work. Every entry is **`OPEN`** (a decision the owner has not made) or **`PROPOSED`** unless the repository owner explicitly marks it **`APPROVED`**. Nothing below is committed scope.
+
+## Decisions
+
+| Area | Question for the owner | Depends on | Status |
+|---|---|---|---|
+| Initial dataset | ARDIS date strings, Parts I–III ([docs/datasets/ardis.md](../datasets/ardis.md)) | — | `APPROVED` (`[USER]` 2026-12-21) |
+| Research question | Which capability does the project demonstrate beyond ARDIS (line-level HTR, page-level transcription, structured field extraction)? | — | `OPEN` |
+| Further source material | Which other collections, periods and document types, under which licences and personal-data constraints? | Research question | `OPEN` |
+| Evaluation protocol | Metrics, splits and baselines. Sprint 1.1 proposes a volume-grouped split, exact-string accuracy, digit CER and per-position accuracy | — | `OPEN` |
+| Model approach | First experiment: small CNN with four digit heads (`[USER]` 2026-12-22). CRNN+CTC and TrOCR are later candidates | Evaluation protocol | `APPROVED` for Sprint 1.2 |
+| ML framework | PyTorch, CPU-only wheel, training on GitHub-hosted ubuntu-latest; no paid GPU | — | `APPROVED` (`[USER]` 2026-12-22) |
+| Compute | GitHub-hosted ubuntu-latest, CPU only, no external GPU (constraint given in Sprint 1.1) | — | `APPROVED` (`[USER]` 2026-12-21) |
+| Experiment tracking | Plain run directories, or a tracking tool once experiments exist? | First experiment | `OPEN` |
+
+## Proposed Work
+
+| Priority | Opportunity | Value | Dependencies & Risks | Status |
+|---|---|---|---|---|
+| **P1** | First ARDIS baseline experiment (design in [Sprint 1.1](htr/1.1-ardis-acquisition-exploration.md#recommendation-first-model-experiment-proposed)) | First measured result; tests the evaluation protocol | Framework decision; CPU runtime limits | `PROPOSED` |
+| **P1** | Remote verification of `explore-ardis` | Confirms the pipeline on ubuntu-latest | Needs authorized push | `PROPOSED` |
+| **P2** | Continuous integration running `scripts/verify.py full` on pull requests | Verification no longer depends on the local machine | Needs a first pushed branch | `PROPOSED` |
+| **P3** | Label-noise audit of a larger stratified sample | Bounds evaluation error | Manual effort | `PROPOSED` |
