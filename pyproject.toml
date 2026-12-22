@@ -38,7 +38,7 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM", "ANN", "PTH", "RUF"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = ["-ra", "--strict-markers", "--import-mode=importlib", "--basetemp=tmp/pytest"]
+addopts = ["-ra", "--strict-markers", "--import-mode=importlib", "--basetemp=.pytest-tmp"]
 markers = [
     "slow: long-running test; excluded from verify quick",
 ]
