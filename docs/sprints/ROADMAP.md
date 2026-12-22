@@ -9,7 +9,7 @@ Proposed future work. Every entry is **`OPEN`** (a decision the owner has not ma
 | Initial dataset | ARDIS date strings, Parts I–III ([docs/datasets/ardis.md](../datasets/ardis.md)) | — | `APPROVED` (`[USER]` 2026-12-21) |
 | Research question | Which capability does the project demonstrate beyond ARDIS (line-level HTR, page-level transcription, structured field extraction)? | — | `OPEN` |
 | Further source material | Which other collections, periods and document types, under which licences and personal-data constraints? | Research question | `OPEN` |
-| Evaluation protocol | Metrics, splits and baselines. Sprint 1.1 proposes a volume-grouped split, exact-string accuracy, digit CER and per-position accuracy | — | `OPEN` |
+| Evaluation protocol | Metrics, splits and baselines. Sprint 1.2 used parish-group split `ardis-v1`, training-split baselines, exact accuracy, digit error rate, per-position accuracy and validation-only selection (`[USER]` approved for 1.2). Adopt as the project default? | — | `OPEN` |
 | Model approach | First experiment: small CNN with four digit heads (`[USER]` 2026-12-22). CRNN+CTC and TrOCR are later candidates | Evaluation protocol | `APPROVED` for Sprint 1.2 |
 | ML framework | PyTorch, CPU-only wheel, training on GitHub-hosted ubuntu-latest; no paid GPU | — | `APPROVED` (`[USER]` 2026-12-22) |
 | Compute | GitHub-hosted ubuntu-latest, CPU only, no external GPU (constraint given in Sprint 1.1) | — | `APPROVED` (`[USER]` 2026-12-21) |
@@ -19,7 +19,7 @@ Proposed future work. Every entry is **`OPEN`** (a decision the owner has not ma
 
 | Priority | Opportunity | Value | Dependencies & Risks | Status |
 |---|---|---|---|---|
-| **P1** | First ARDIS baseline experiment (design in [Sprint 1.1](htr/1.1-ardis-acquisition-exploration.md#recommendation-first-model-experiment-proposed)) | First measured result; tests the evaluation protocol | Framework decision; CPU runtime limits | `PROPOSED` |
-| **P1** | Remote verification of `explore-ardis` | Confirms the pipeline on ubuntu-latest | Needs authorized push | `PROPOSED` |
+| **P1** | Year model for pre-1891 dates (Rotemansarkivet: 1796–1883 birth years, 2-digit move dates) | ARDIS model has never seen 17xx/1800–1889 digit pairs | Needs labelled or synthetic data | `PROPOSED` |
+| **P2** | Repeat Sprint 1.2 runs with more seeds and epochs | Spread and convergence evidence | CI time only | `PROPOSED` |
 | **P2** | Continuous integration running `scripts/verify.py full` on pull requests | Verification no longer depends on the local machine | Needs a first pushed branch | `PROPOSED` |
 | **P3** | Label-noise audit of a larger stratified sample | Bounds evaluation error | Manual effort | `PROPOSED` |

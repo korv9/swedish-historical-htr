@@ -6,7 +6,7 @@ The long-term aim is to study computer vision, transfer learning, document analy
 
 ## Current state
 
-The repository has the engineering foundation (agent instructions, sprint workflow, tooling, verification) and a validated acquisition and exploration pipeline for the [ARDIS](https://github.com/ardisdataset/ARDIS) historical Swedish handwritten date-string dataset (10,000 year images). There is no model or experiment yet. Model, preprocessing, training and evaluation design are open decisions, listed in [docs/sprints/ROADMAP.md](docs/sprints/ROADMAP.md).
+The repository has the engineering foundation (agent instructions, sprint workflow, tooling, verification) and a validated acquisition and exploration pipeline for the [ARDIS](https://github.com/ardisdataset/ARDIS) historical Swedish handwritten date-string dataset (10,000 year images). Sprint 1.2 trained the first baseline, a four-head CPU CNN for ARDIS years: 91.10 % exact year accuracy on a parish-grouped test split ([sprint record](docs/sprints/htr/1.2-baseline-cnn-year-recognition.md)). Later model and data choices are open decisions, listed in [docs/sprints/ROADMAP.md](docs/sprints/ROADMAP.md).
 
 ARDIS is for research use only and may not be redistributed. The data is downloaded on demand and never committed; see [docs/datasets/ardis.md](docs/datasets/ardis.md).
 
@@ -21,16 +21,18 @@ uv run python scripts/verify.py full    # adds lockfile check, all tests, packag
 
 uv run python -m swedish_htr.ardis          # download, verify and map ARDIS into data/ardis
 uv run python -m swedish_htr.ardis_explore  # report, plots and samples in data/ardis/report
+uv run python -m swedish_htr.year_cnn --run-dir runs/<name> --smoke   # train/evaluate the year CNN
 ```
 
-The same pipeline runs remotely through the manual GitHub Actions workflow `explore-ardis`.
+The same steps run remotely through the manual GitHub Actions workflows `explore-ardis` and `train-ardis-cnn` (CPU, ubuntu-latest).
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `src/swedish_htr/` | Python package: `ardis` (ingestion), `ardis_explore` (exploratory analysis) |
-| `.github/workflows/explore-ardis.yml` | Manual remote ARDIS ingestion and exploration |
+| `src/swedish_htr/` | Python package: `ardis` (ingestion), `ardis_explore` (exploratory analysis), `splits`, `year_metrics`, `year_cnn` (Sprint 1.2 baseline) |
+| `configs/` | Training configs and versioned split files |
+| `.github/workflows/` | Manual remote ARDIS exploration and year-CNN training |
 | `docs/datasets/` | Dataset documentation |
 | `tests/` | pytest suite |
 | `scripts/verify.py` | Quick and full verification runner |

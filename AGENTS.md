@@ -2,7 +2,7 @@
 
 Canonical engineering instructions for all coding agents (Codex, Claude Code, Gemini CLI, and other Markdown-reading agents). `CLAUDE.md` and `GEMINI.md` import this file; edit only this one.
 
-This repository is a machine learning research project on handwritten text recognition (HTR) for historical Swedish archival documents. The initial dataset is ARDIS date strings ([docs/datasets/ardis.md](docs/datasets/ardis.md)); its licence forbids redistribution. Model architecture, training, preprocessing and evaluation design are **not decided yet**: do not pick them as a side effect of another task.
+This repository is a machine learning research project on handwritten text recognition (HTR) for historical Swedish archival documents. The initial dataset is ARDIS date strings ([docs/datasets/ardis.md](docs/datasets/ardis.md)); its licence forbids redistribution. Sprint 1.2 used an owner-approved four-head CPU CNN and evaluation protocol ([docs/sprints/htr/1.2-baseline-cnn-year-recognition.md](docs/sprints/htr/1.2-baseline-cnn-year-recognition.md)). Later model, data and evaluation choices are **not decided**: do not pick them as a side effect of another task.
 
 ## Work Modes (Choose Before Reading Extra Context)
 
