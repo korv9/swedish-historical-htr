@@ -21,6 +21,7 @@ import os
 import platform
 import random
 import subprocess
+import sys
 import time
 import tomllib
 from pathlib import Path
@@ -332,16 +333,20 @@ def train(
         t = time.perf_counter()
         pred = predict(model, data[s])
         parts = np.array([rows[i]["part"] for i in idx[s]])
-        keep = np.array([rows[i]["image_id"] not in suspected for i in idx[s]])
+        keep = np.array([rows[i]["image_id"] not in (suspected or ()) for i in idx[s]])
         preds = {"model": pred, **year_metrics.baseline_predictions(years["train"], len(pred))}
         metrics[s] = {
             name: year_metrics.evaluate(years[s], p, years["train"], parts)
             for name, p in preds.items()
         }
-        metrics[s]["model"]["excluding_suspected_label_errors"] = {
-            "n": int(keep.sum()),
-            "exact_accuracy": float((year_metrics.to_years(pred) == years[s])[keep].mean()),
-        }
+        metrics[s]["model"]["excluding_suspected_label_errors"] = (
+            {"unavailable": f"{cfg.suspected_label_errors} not found"}
+            if suspected is None
+            else {
+                "n": int(keep.sum()),
+                "exact_accuracy": float((year_metrics.to_years(pred) == years[s])[keep].mean()),
+            }
+        )
         metrics[s]["model"]["eval_seconds"] = time.perf_counter() - t
     _write_json(metrics_path, metrics)
     (run_dir / "summary.md").write_text(
@@ -351,7 +356,11 @@ def train(
     return metrics
 
 
-def _suspected(path: Path) -> set[str]:
+def _suspected(path: Path) -> set[str] | None:
+    """Image ids of suspected label errors, or None when the local (gitignored) list is absent."""
+    if not path.exists():
+        print(f"warning: {path} not found; exclusion metric skipped", file=sys.stderr, flush=True)
+        return None
     with path.open(encoding="utf-8", newline="") as f:
         return {r["image_id"] for r in csv.DictReader(f)}
 
@@ -394,7 +403,12 @@ def summary(metrics: dict, cfg: dict) -> str:
             f"Model on {s}, exact % (n): "
             + ", ".join(f"{k} {_pct(v['exact_accuracy'])} ({v['n']})" for k, v in groups.items()),
             f"Unseen years in {s}: {m['unseen_years'] or 'none'}. "
-            f"Excluding suspected label errors: {_pct(ex['exact_accuracy'])} % (n={ex['n']}).",
+            "Excluding suspected label errors: "
+            + (
+                f"not computed ({ex['unavailable']})."
+                if "unavailable" in ex
+                else f"{_pct(ex['exact_accuracy'])} % (n={ex['n']})."
+            ),
         ]
     if "test" not in metrics:
         lines += ["", "Test split not evaluated in this run."]

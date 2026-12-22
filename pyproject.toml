@@ -5,6 +5,7 @@ description = "Handwritten text recognition research for historical Swedish arch
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "duckdb>=2.0.1",
     "matplotlib>=3.11.2",
     "numpy>=2.5.5",
     "openpyxl>=3.1.5",
@@ -36,6 +37,8 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM", "ANN", "PTH", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["ANN"]
+# Long SQL string literals read better unwrapped.
+"src/swedish_htr/swedpop_explore.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

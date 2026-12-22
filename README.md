@@ -30,7 +30,7 @@ The same steps run remotely through the manual GitHub Actions workflows `explore
 
 | Path | Contents |
 |---|---|
-| `src/swedish_htr/` | Python package: `ardis` (ingestion), `ardis_explore` (exploratory analysis), `splits`, `year_metrics`, `year_cnn` (Sprint 1.2 baseline) |
+| `src/swedish_htr/` | Python package: `ardis` (ingestion), `ardis_explore` (exploratory analysis), `splits`, `year_metrics`, `year_cnn` (Sprint 1.2 baseline), `swedpop`, `swedpop_explore` (Sprint 1.3, local restricted data) |
 | `configs/` | Training configs and versioned split files |
 | `.github/workflows/` | Manual remote ARDIS exploration and year-CNN training |
 | `docs/datasets/` | Dataset documentation |
