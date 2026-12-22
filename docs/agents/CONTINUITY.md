@@ -8,7 +8,8 @@ Sprint history lives in [docs/sprints/README.md](../sprints/README.md); open dec
   - Local outputs: `data/rotemansarkivet/extraction/`, plus the frozen v1 held-out results in `data/rotemansarkivet/v1-heldout/`.
   - Public figures: `docs/figures/ledger-07393/` (00 overview to 09). They show only the CC BY scan and our geometry, no SwedPop data.
   - The reserved folios 2, 4, 8 and 9 were used once (v1), then inspected. A future held-out test needs other folios or another ledger.
-- **Sprint 1.5** (`IMPLEMENTED`, uncommitted on branch `sprint/1.5-robust-segmentation-weak-labels`): v3 rows, content flags, blind review tool, acquisition plan. Commit, push and merge need `[USER]` approval.
+- **Sprint 1.5** (`VERIFIED`, PR #6 on branch `sprint/1.5-robust-segmentation-weak-labels`, delivery approved by `[USER]` 2026-12-22): v3 rows, content flags, blind review tool, acquisition plan.
+- **Sprint 1.6** (year recognition, model comparison, generalisation) approved 2026-12-22; no commit, push or merge without approval.
   - Local outputs: `data/rotemansarkivet/extraction-v3/` (review sample in `review/`), `data/rotemansarkivet/study/` (`local/` is SwedPop-derived, restricted), `data/rotemansarkivet/acquisition/candidates-local.md` (restricted).
   - All 07393 folios are seen: every result is development. Folios 11, 12 and 14 were annotated after the v3 freeze, but that is not held out.
 - **Sprint 1.3 SwedPop** is merged (PR #4, `e0ce488`) after the publication review. The public docs carry methodology, schema and synthetic ids only; measured findings are local in `data/swedpop/report/`.
