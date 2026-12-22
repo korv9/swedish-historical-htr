@@ -353,17 +353,44 @@ def review_sheet(out: Path, alignment: list[dict]) -> None:
     )
 
 
-def _credit(fig: plt.Figure, modified: str) -> None:
-    chars = int(fig.get_figwidth() * 17)  # about 17 characters per inch at 6 pt
+TITLE_PT, CREDIT_PT = 10, 7
+
+
+def _wrap(text: str, width_in: float, pt: float) -> tuple[str, float]:
+    """Wrapped text and its height in inches (DejaVu Sans averages about 0.55 em per character)."""
+    lines = textwrap.wrap(text, int(width_in * 72 / (0.55 * pt)))
+    return "\n".join(lines), len(lines) * pt * 1.25 / 72
+
+
+def _credit(fig: plt.Figure, modified: str, pt: float = CREDIT_PT) -> float:
+    """Draw the CC BY credit at the bottom; return its height in inches including margins."""
+    text, height = _wrap(f"{CREDIT} {modified}", fig.get_figwidth() - 0.2, pt)
     fig.text(
-        0.01,
-        0.005,
-        textwrap.fill(f"{CREDIT} {modified}", chars),
-        fontsize=6,
-        color="0.3",
+        0.1 / fig.get_figwidth(),
+        0.06 / fig.get_figheight(),
+        text,
+        fontsize=pt,
+        color="0.25",
         ha="left",
         va="bottom",
     )
+    return height + 0.12
+
+
+def _layout(width: float, img_h: float, title: str, modified: str) -> tuple[plt.Figure, plt.Axes]:
+    """Figure with title band, image axes and credit band laid out in inches: nothing overlaps."""
+    title_text, title_h = _wrap(title, width - 0.3, TITLE_PT)
+    _, credit_h = _wrap(f"{CREDIT} {modified}", width - 0.2, CREDIT_PT)
+    top, bottom = title_h + 0.16, credit_h + 0.12
+    height = img_h + top + bottom
+    fig = plt.figure(figsize=(width, height), dpi=300)
+    fig.text(0.5, 1 - 0.08 / height, title_text, fontsize=TITLE_PT, ha="center", va="top")
+    _credit(fig, modified)
+    return fig, fig.add_axes((0, bottom / height, 1, img_h / height))
+
+
+def _rgb(img: np.ndarray) -> np.ndarray:
+    return img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
 
 
 def public_figures(
@@ -384,15 +411,12 @@ def public_figures(
     paths = []
 
     def save(
-        name: str, img: np.ndarray, title: str, width: float = 7.0, modified: str = OVERLAY
+        name: str, img: np.ndarray, title: str, width: float = 4.5, modified: str = OVERLAY
     ) -> None:
         hgt, wid = img.shape[:2]
-        fig = plt.figure(figsize=(width, width * hgt / wid + 0.5), dpi=200)
-        ax = fig.add_axes((0, 0.04, 1, 0.92))
-        ax.imshow(img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2RGB), cmap="gray")
+        fig, ax = _layout(width, width * hgt / wid, title, modified)
+        ax.imshow(_rgb(img), cmap="gray")
         ax.set_axis_off()
-        fig.suptitle(textwrap.fill(title, int(width * 11)), fontsize=10)
-        _credit(fig, modified)
         p = fig_dir / name
         fig.savefig(p, pil_kwargs={"quality": 88})
         plt.close(fig)
@@ -443,7 +467,7 @@ def public_figures(
         "05_row_boundaries.jpg",
         band,
         "Row boundaries B0-B27 (dynamic programming over the ruling profile)",
-        width=4,
+        width=3.2,
     )
     page_cells = [c for c in cells if c["original_page_number"] == folio]
     hl = left.copy()
@@ -467,7 +491,6 @@ def public_figures(
         "07_extracted_cells.jpg",
         sheet,
         f"Extracted birth-year cells, folio {folio}, rows 1-27 (original pixels)",
-        width=7,
         modified="Modified: cropped to our detected cells, tiled on white, scaled.",
     )
     status = left.copy()
@@ -482,7 +505,8 @@ def public_figures(
         status,
         "Cell geometry only: verified (green), uncertain (orange), rejected (red)",
     )
-    fig, ax = plt.subplots(figsize=(7, 3), dpi=200)
+    paths.append(overview(fig_dir, left, grid_img, hl, tiles, rows, (off, off + band.shape[1])))
+    fig, ax = plt.subplots(figsize=(6, 3.2), dpi=250)
     folios = [p["folio"] for p in pages]
     counts = {
         s: [
@@ -504,13 +528,71 @@ def public_figures(
     ax.set_ylim(0, 30)
     ax.legend(fontsize=7, ncol=3, loc="lower right")
     ax.set_title("Cell extraction coverage by page (geometry only)", fontsize=10)
-    fig.tight_layout(rect=(0, 0.05, 1, 1))
-    _credit(fig, "Counts measured by our pipeline on these scans; no register data.")
+    credit_h = _credit(fig, "Counts measured by our pipeline on these scans; no register data.")
+    fig.tight_layout(rect=(0, credit_h / fig.get_figheight(), 1, 1))
     p = fig_dir / "09_coverage_by_page.png"
     fig.savefig(p)
     plt.close(fig)
     paths.append(p)
     return paths
+
+
+def overview(
+    fig_dir: Path,
+    left: np.ndarray,
+    grid_img: np.ndarray,
+    highlighted: np.ndarray,
+    tiles: list[np.ndarray],
+    rows: list[lt.Line],
+    x_range: tuple[int, int],
+) -> Path:
+    """One-row summary of the extraction: scan, grid detail, column detail, extracted cells."""
+    x0, x1 = x_range
+    y1 = int(rows[min(13, len(rows) - 1)].at((x0 + x1) / 2)) + 10
+    marked = left.copy()
+    cv2.rectangle(marked, (x0, 0), (x1, y1), (0, 0, 0), 6)
+    tw, th = max(t.shape[1] for t in tiles), max(t.shape[0] for t in tiles)
+    gap = 6
+    cells = np.full((9 * (th + gap) - gap, 3 * (tw + gap) - gap, 3), 255, np.uint8)
+    for i, t in enumerate(tiles):  # column-major: rows 1-9, 10-18, 19-27
+        y, x = (i % 9) * (th + gap), (i // 9) * (tw + gap)
+        cells[y : y + t.shape[0], x : x + t.shape[1]] = t
+    panels = [
+        (marked, "1  Original scan"),
+        (grid_img[:y1, x0:x1], "2  Reconstructed grid"),
+        (highlighted[:y1, x0:x1], "3  Birth-year column"),
+        (cells, "4  Cells, rows 1-27"),
+    ]
+    title = (
+        "Ledger 07393, folio 5: scanned page to extracted birth-year cells "
+        "(2 and 3 enlarge the box in 1)"
+    )
+    modified = (
+        "Modified: cropped and scaled; grid lines, column tint and box are our annotations; "
+        "cells are original pixels tiled on white."
+    )
+    width, gap_in, title_pt, label_pt, credit_pt = 10.0, 0.15, 14, 12, 9
+    aspects = [img.shape[1] / img.shape[0] for img, _ in panels]
+    panel_h = (width - gap_in * (len(panels) + 1)) / sum(aspects)
+    title_text, title_h = _wrap(title, width - 0.3, title_pt)
+    _, credit_h = _wrap(f"{CREDIT} {modified}", width - 0.2, credit_pt)
+    top = title_h + 0.2 + label_pt * 1.6 / 72
+    bottom = credit_h + 0.12
+    height = panel_h + top + bottom
+    fig = plt.figure(figsize=(width, height), dpi=200)
+    fig.text(0.5, 1 - 0.08 / height, title_text, fontsize=title_pt, ha="center", va="top")
+    _credit(fig, modified, credit_pt)
+    x = gap_in
+    for (img, label), aspect in zip(panels, aspects, strict=True):
+        ax = fig.add_axes((x / width, bottom / height, aspect * panel_h / width, panel_h / height))
+        ax.imshow(_rgb(img))
+        ax.set_axis_off()
+        ax.set_title(label, fontsize=label_pt, loc="left", pad=4)
+        x += aspect * panel_h + gap_in
+    p = fig_dir / "00_overview.jpg"
+    fig.savefig(p, pil_kwargs={"quality": 88})
+    plt.close(fig)
+    return p
 
 
 def local_figures(out: Path, alignment: list[dict], folios: int) -> None:

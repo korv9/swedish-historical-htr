@@ -185,12 +185,13 @@ Each SwedPop record of ledger 07393 is linked through `ROTEMAN_ID` (page, suffix
 
 ## Phase 7: Visualisations
 
-The nine publication-safe figures are in [docs/figures/ledger-07393/](../figures/ledger-07393/). They show folio 5 (PDF page 6) and use only the CC BY scan plus our geometry. No SwedPop value, count or status appears in them. `python -m swedish_htr.ledger_pilot` regenerates them in `data/rotemansarkivet/extraction/figures/public/`.
+The ten publication-safe figures are in [docs/figures/ledger-07393/](../figures/ledger-07393/). They show folio 5 (PDF page 6) and use only the CC BY scan plus our geometry. No SwedPop value, count or status appears in them. `python -m swedish_htr.ledger_pilot` regenerates them in `data/rotemansarkivet/extraction/figures/public/`.
 
 **Attribution.** Source: Stockholms stadsarkiv, Rotemansarkivet, via Stockholmskällan (post 8502), CC BY. Archive object id as given: `SE_SSA_0032_Rotemansarkivet samt SE_SSA_Överståthållarämbetets mantalsuppgifter`; PDF *August Strindberg i Rotemansarkivet 1878-1879*, ledger `H07393` (`SE_SSA_0032-H07393` is only this project's `document_id`). Licence and source details are in [rotemansarkivet.md](rotemansarkivet.md#source-licence-and-attribution). Each figure carries the credit line and its own list of modifications.
 
 | Figure | Shows | Modifications to the scan |
 |---|---|---|
+| [00_overview](../figures/ledger-07393/00_overview.jpg) | Summary for the README: scan, grid detail, birth-year column detail, the 27 extracted cells | Cropped, scaled; our lines, tint and box drawn on top; cells tiled on white |
 | [01_original](../figures/ledger-07393/01_original.jpg) | Left strip of the spread (columns 1–8) | Cropped to the left strip, scaled, JPEG; pixels otherwise unchanged |
 | [02_preprocessed](../figures/ledger-07393/02_preprocessed.jpg) | Input to the ruling detector | Grayscale, divided by a morphological background estimate (25 px closing), cropped, scaled |
 | [03_detected_lines](../figures/ledger-07393/03_detected_lines.jpg) | Horizontal and vertical ruling masks | Darkened to 35 %, overlaid with our binary masks, cropped, scaled |
@@ -202,6 +203,7 @@ The nine publication-safe figures are in [docs/figures/ledger-07393/](../figures
 | [09_coverage_by_page](../figures/ledger-07393/09_coverage_by_page.png) | Cells per folio by geometric status (v2 run), evaluation folios marked | No image content; counts measured by our pipeline |
 
 - "Verified" in figures 8 and 9 means *geometrically self-consistent* only. It is not a held-out accuracy and says nothing about the transcription. Figure 9 includes the evaluation folios, which were inspected after the v1 run, so it describes the v2 run, not held-out performance.
+- Layout: title, image and credit are placed in separate bands measured in inches, so a wrapped title cannot overlap the scan (the first committed figure 4 had this defect). Figures 1–8 are 4.5 in wide at 300 dpi, so the text stays legible when the README shows them at half width.
 - Figures with SwedPop information (`figures/local/linkage_by_page.png`) and the review sheet stay local.
 
 ## Limitations and Next Steps
