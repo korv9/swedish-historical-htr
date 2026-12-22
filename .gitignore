@@ -16,6 +16,7 @@ dist/
 
 # Verification logs and scratch output
 /tmp/
+/.pytest-tmp/
 
 # Research data and artifacts: kept outside Git (docs/engineering.md#artifact-management)
 /data/
