@@ -68,7 +68,6 @@ jobs:
           if-no-files-found: warn
           path: |
             ingest.log
-            ${{ env.ROOT }}/ingest_report.json
             ${{ env.OUT }}/report.md
             ${{ env.OUT }}/stats.json
             ${{ env.OUT }}/plots/
@@ -82,5 +81,6 @@ jobs:
           if-no-files-found: warn
           path: |
             ${{ env.ROOT }}/manifest.csv
+            ${{ env.ROOT }}/ingest_report.json
             ${{ env.OUT }}/near_duplicate_conflicts.json
             ${{ env.OUT }}/samples/

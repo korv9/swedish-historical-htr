@@ -204,6 +204,11 @@ def test_explore_report(dataset):
     assert stats["volumes"] == 3
     assert "near_duplicate_label_conflicts" not in stats  # image ids stay out of CI uploads
     assert (root / "report" / "near_duplicate_conflicts.json").is_file()
+    public = (root / "report" / "stats.json").read_text(encoding="utf-8") + (
+        root / "report" / "report.md"
+    ).read_text(encoding="utf-8")
+    for image_id in ("v1.b10", "v1.b20", "v2a.b5", "v3.b7"):  # default CI upload set
+        assert image_id not in public
     assert (root / "report" / "report.md").is_file()
     assert (root / "report" / "samples" / "left_right_pairs.png").is_file()
     assert len(list((root / "report" / "plots").glob("*.png"))) == 6

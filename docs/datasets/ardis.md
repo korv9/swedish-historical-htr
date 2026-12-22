@@ -29,7 +29,7 @@ uv run python -m swedish_htr.ardis_explore --root data/ardis  # report, plots, s
 
 Remote: run the manual workflow `.github/workflows/explore-ardis.yml` (`workflow_dispatch`, ubuntu-latest, CPU only, no secrets). Disk use is about 100 MB (40 MB archives, 60 MB extracted).
 
-Layout under `--root`: `raw/` (archives), `extracted/Part {I,II,III}/` (images + original `.xlsx`), `manifest.csv`, `ingest_report.json`, `report/` (`report.md`, `stats.json`, `near_duplicate_conflicts.json`, `plots/`, `samples/`). Image ids appear only in `manifest.csv`, `near_duplicate_conflicts.json` and `samples/`, which CI uploads only on request.
+Layout under `--root`: `raw/` (archives), `extracted/Part {I,II,III}/` (images + original `.xlsx`), `manifest.csv`, `ingest_report.json`, `report/` (`report.md`, `stats.json`, `near_duplicate_conflicts.json`, `plots/`, `samples/`). Image ids appear only in `manifest.csv`, `near_duplicate_conflicts.json`, `samples/` and, when a check fails, `ingest_report.json`. CI uploads these only on request. The default `ardis-report` artifact holds `ingest.log`, `report.md`, `stats.json` and `plots/`; a test asserts that no fixture image id reaches `stats.json` or `report.md`.
 
 Re-running is idempotent: verified archives are not downloaded again, extraction is skipped when its marker names the same archive SHA-1, and `manifest.csv` and `ingest_report.json` came out byte-identical across two runs on the real data.
 

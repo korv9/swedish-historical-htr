@@ -9,7 +9,7 @@ Read-only inspection of two owner-supplied PDFs, made on 2026-12-22. No extracti
 | `rotemansarkivet-78-79.pdf` (8,488,507 B) | 16 | Page 1: cover of a *Mantalsbok för Stockholms stad*, Roten 7, kvarteret Pumpstocken, St Jakobs församling, Norrmalmsgatan 6, covering 1878–1884. Pages 2–16: register spreads. | One JPEG per page, no text layer. Cover 1183×1475 px; spreads about 3,460–3,550 × 1,465–1,482 px |
 | `rotemansarkivet-78-79-en-sida.pdf` (784,084 B) | 1 | A handwritten *Uppgift till Mantals- och Skatteskrivning* (return for the 1870 census and tax registration, dated 1869). Free layout with a small hand-ruled birth-date box. | One CMYK JPEG, 2261×3794 px, no text layer |
 
-The register spreads give roughly 100 px per printed row and 15–40 px per narrow column. That is enough for detecting the ruling, but small for single digits: a birth-year cell is about 60×35 px, while ARDIS images have a median of 250×116.
+The register spreads are about 100 dpi. Measured in Sprint 1.4 ([ledger-07393-table-extraction.md](ledger-07393-table-extraction.md)): row pitch 45–46 px (row 1 about 58 px), and the birth-year column is about 48 px wide, so a birth-year cell is about 48×46 px. That is small for single digits; ARDIS images have a median of 250×116 px. (The Sprint 1.2 estimate of about 100 px per row was wrong.)
 
 ## Source, licence and attribution
 
@@ -20,7 +20,7 @@ The register spreads give roughly 100 px per printed row and 15–40 px per narr
   - `rotemansarkivet-78-79-en-sida.pdf` = *August Strindbergs mantalsuppgift för år 1870*.
 - **Archive:** Stockholms stadsarkiv. Object id as given: `SE_SSA_0032_Rotemansarkivet samt SE_SSA_Överståthållarämbetets mantalsuppgifter`. Creator field: Strindberg, August (1849–1912). Period 1869–1879.
 - **Licence:** CC BY ("Du får använda materialet fritt om du anger upphov"). The page gives no exact credit line. Use: *Source: Stockholms stadsarkiv, Rotemansarkivet, via Stockholmskällan (post 8502), CC BY.*
-- **Modifications:** none in this document. Any rendered page, crop, threshold or overlay derived from these scans must state the change next to the image (see the Sprint 1.4 record).
+- **Modifications:** none in this document. Any rendered page, crop, threshold or overlay derived from these scans must state the change next to the image. The Sprint 1.4 figures list theirs in [ledger-07393-table-extraction.md](ledger-07393-table-extraction.md#phase-7-visualisations).
 - The PDFs stay out of Git (owner copies in `data/raw/`); derived figures may be published with the credit line above.
 
 ## Register layout (pages 2–16)

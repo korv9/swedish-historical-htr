@@ -1,0 +1,22 @@
+{
+  "document_id": "SE_SSA_0032-H07393",
+  "source": "Stockholms stadsarkiv, Rotemansarkivet, via Stockholmskällan (post 8502), CC BY",
+  "annotator": "agent (Claude), visual reading of raw page crops with pixel rulers; no pipeline output was shown",
+  "annotated": "2026-12-22, before the pipeline was run on these folios",
+  "coordinates": "pixels of the embedded JPEG of the PDF page (origin top-left)",
+  "uncertainty_px": {"row_number_center_y": 5, "column_border_x": 3},
+  "folios": {
+    "2": {"pdf_page": 3,
+      "row_number_center_y": [256, 300, 344, 390, 436, 482, 526, 571, 616, 665, 710, 753, 797, 845, 891, 935, 980, 1027, 1071, 1116, 1161, 1207, 1255, 1304, 1347, 1393, 1438],
+      "birth_year_column_x": {"top": {"y": 265, "left": 783, "right": 830}, "bottom": {"y": 1395, "left": 783, "right": 830}}},
+    "4": {"pdf_page": 5,
+      "row_number_center_y": [259, 303, 348, 391, 438, 485, 532, 577, 621, 667, 714, 759, 805, 849, 897, 940, 988, 1033, 1079, 1125, 1170, 1216, 1263, 1309, 1355, 1401, 1448],
+      "birth_year_column_x": {"top": {"y": 265, "left": 791, "right": 839}, "bottom": {"y": 1395, "left": 791, "right": 839}}},
+    "8": {"pdf_page": 9,
+      "row_number_center_y": [249, 295, 339, 385, 431, 477, 522, 568, 615, 660, 705, 751, 796, 842, 888, 933, 978, 1025, 1071, 1117, 1162, 1208, 1254, 1301, 1347, 1394, 1438],
+      "birth_year_column_x": {"top": {"y": 265, "left": 788, "right": 836}, "bottom": {"y": 1395, "left": 775, "right": 822}}},
+    "9": {"pdf_page": 10,
+      "row_number_center_y": [257, 302, 346, 392, 438, 485, 529, 574, 619, 665, 712, 757, 801, 848, 893, 937, 983, 1027, 1074, 1120, 1165, 1209, 1255, 1302, 1347, 1392, 1437],
+      "birth_year_column_x": {"top": {"y": 265, "left": 784, "right": 831}, "bottom": null}}
+  }
+}
