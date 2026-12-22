@@ -17,6 +17,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "pypdfium2>=5.16.0",
     "pytest>=8",
     "ruff>=0.8",
 ]

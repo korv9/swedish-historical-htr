@@ -50,6 +50,7 @@ def process(cfg: dict, root: Path, out: Path) -> tuple[list[dict], list[dict]]:
     (out / "crops" / "original").mkdir(parents=True, exist_ok=True)
     (out / "crops" / "preprocessed").mkdir(parents=True, exist_ok=True)
     evaluation = set(cfg["split"]["evaluation_folios"])
+    method = cfg.get("method", {}).get("rows", "v2")  # v2: Sprint 1.4; v3: Sprint 1.5
     pages, cells = [], []
     for folio in range(1, doc["folios"] + 1):
         pdf_page = folio + doc["first_folio_pdf_page"] - 1
@@ -62,8 +63,12 @@ def process(cfg: dict, root: Path, out: Path) -> tuple[list[dict], list[dict]]:
             "height": image.shape[0],
             "seams": lt.seam_offsets(image),
         }
+        diagnostics: dict = {}
         try:
-            grid = lt.detect_grid(image)
+            if method == "v3":
+                grid, diagnostics = lt.detect_grid_v3(image, [s[0] for s in page["seams"]])
+            else:
+                grid = lt.detect_grid(image)
         except lt.LedgerTableError as e:
             page |= {"processed": False, "error": str(e)}
             pages.append(page)
@@ -84,8 +89,14 @@ def process(cfg: dict, root: Path, out: Path) -> tuple[list[dict], list[dict]]:
                 "columns": [[c.a, c.b, c.measured, c.residual] for c in grid.columns],
             },
         }
+        if diagnostics:
+            page["diagnostics"] = diagnostics
         pages.append(page)
-        for cell in lt.score_cells(image, grid, *lt.BIRTH_YEAR_COLUMN):
+        if method == "v3":
+            scored = lt.score_cells_v3(image, grid, *lt.BIRTH_YEAR_COLUMN)
+        else:
+            scored = [(c, None, None) for c in lt.score_cells(image, grid, *lt.BIRTH_YEAR_COLUMN)]
+        for cell, content, coverage in scored:
             cell_id = f"{doc['ledger']}-f{folio:03d}-r{cell.row:02d}-c04"
             original, pre = lt.crop(image, cell)
             o_path = out / "crops" / "original" / f"{cell_id}.png"
@@ -101,6 +112,9 @@ def process(cfg: dict, root: Path, out: Path) -> tuple[list[dict], list[dict]]:
                 flags.append("red_overlay")
             if cell.struck_through:
                 flags.append("struck_through_line")
+            extra = {}
+            if content is not None:  # v3: content flags kept apart from geometry
+                extra = {"content_flags": ";".join(content), "second_entry_coverage": coverage}
             cells.append(
                 {
                     "cell_id": cell_id,
@@ -116,7 +130,7 @@ def process(cfg: dict, root: Path, out: Path) -> tuple[list[dict], list[dict]]:
                     "bbox_x1": cell.bbox[2],
                     "bbox_y1": cell.bbox[3],
                     "quad": json.dumps(np.round(cell.quad, 1).tolist()),
-                    "extraction_method": "template-columns+dp-rows/v2",
+                    "extraction_method": f"template-columns+dp-rows/{method}",
                     "geometric_confidence": cell.confidence,
                     "geometric_status": cell.geometric_status,
                     "ink_fraction": round(cell.ink_fraction, 4),
@@ -125,6 +139,7 @@ def process(cfg: dict, root: Path, out: Path) -> tuple[list[dict], list[dict]]:
                     "original_crop": o_path.relative_to(out).as_posix(),
                     "preprocessed_crop": p_path.relative_to(out).as_posix(),
                 }
+                | extra
             )
     return pages, cells
 

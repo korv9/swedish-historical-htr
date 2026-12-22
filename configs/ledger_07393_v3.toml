@@ -1,0 +1,22 @@
+# Sprint 1.5 v3 rows (row-number anchors, column-8 band, strike-through flags). Sprint 1.4
+# table-extraction pilot: Stockholmskällan post 8502 (CC BY), ledger 07393.
+# The evaluation folios were drawn before any tuning: sorted(random.Random(20261222).sample(range(1, 16), 4)).
+# Sprint 1.4 inspected all 15 folios after its v1 run, so every v3 result on this ledger is
+# a development result, not held-out performance.
+
+[document]
+pdf = "data/raw/rotemansarkivet/rotemansarkivet-78-79.pdf"
+document_id = "SE_SSA_0032-H07393"
+ledger = "07393"
+first_folio_pdf_page = 2   # PDF page k + 1 shows original folio k (verified Sprint 1.3)
+folios = 15
+
+[split]
+evaluation_folios = [2, 4, 8, 9]
+selection_seed = 20261222
+
+[method]
+rows = "v3"
+
+[out]
+dir = "data/rotemansarkivet/extraction-v3"

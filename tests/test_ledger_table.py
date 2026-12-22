@@ -192,3 +192,113 @@ def test_evaluate_counts_row_indexing():
     assert result["rows_correctly_indexed"] == 26 and result["rows_annotated"] == 27
     assert result["column_border_abs_error_px"]["max"] == 2.0
     json.dumps(result)
+
+
+# --- Sprint 1.5: v3 rows, strike-throughs, content flags, resolution facts ----------------
+
+STRIKE_ABOVE = np.random.default_rng(7).integers(5, 10, lt.ROWS)  # px above each ruling
+
+
+def make_struck_page(number_offset: int = 4) -> np.ndarray:
+    """Faint dotted rulings, printed row numbers left of the column-1 border, and a solid
+    strike-through 5-9 px above the lower ruling of every row across columns 1-7, as on
+    folio 10 (the known failure). Column 8 keeps only the ruling."""
+    img = np.full((1500, 1200, 3), PAPER, np.uint8)
+    ink, faint = (40, 40, 40), (95, 125, 150)
+    for y in (90, 111):
+        cv2.line(img, (20, y), (1150, y), ink, 2)
+    cv2.line(img, (20, B0), (1150, B0), ink, 1)
+    for k, y in enumerate(TRUE_ROWS[1:], 1):
+        for x in range(20, 1150, 5):
+            cv2.line(img, (x, y), (x + 1, y), faint, 1)
+        cv2.putText(
+            img, str(k), (TRUE_COLS[0] - 13, y - number_offset + 4),
+            cv2.FONT_HERSHEY_PLAIN, 0.6, ink, 1,
+        )  # fmt: skip
+        yy = y - int(STRIKE_ABOVE[k - 1])
+        cv2.line(img, (TRUE_COLS[0] + 30, yy), (TRUE_COLS[7] - 4, yy + 1), ink, 2)
+    for x in TRUE_COLS:
+        cv2.line(img, (x, 60), (x, 1490), ink, 2)
+    return img
+
+
+def test_v3_keeps_boundaries_on_rulings_under_strike_throughs():
+    img = make_struck_page()
+    grid, diag = lt.detect_grid_v3(img, seams=[])
+    xc = (TRUE_COLS[3] + TRUE_COLS[4]) / 2
+    errors = [abs(grid.rows[k].at(xc) - TRUE_ROWS[k]) for k in range(1, lt.ROWS + 1)]
+    assert max(errors) <= 3, errors
+    assert diag["number_to_boundary_offset"] is not None
+    assert abs(diag["number_to_boundary_offset"] - 4) <= 3
+
+
+def test_number_prior_keeps_the_dp_off_strike_throughs():
+    """The Sprint 1.4 failure at profile level: strikes stronger than the faint rulings and
+    roughly one pitch apart. Without the prior the DP follows the strikes; with the
+    number-predicted positions it stays on the rulings."""
+    pitch, b0 = 46.0, 200
+    rulings = [b0 + 58 + (k - 1) * 46 for k in range(1, lt.ROWS + 1)]
+    profile = np.zeros(1600)
+    profile[b0] = 1.0
+    for k, y in enumerate(rulings):
+        profile[y] = 0.3
+        profile[y - int(STRIKE_ABOVE[k])] = 0.9
+    plain = lt.place_rows(profile, b0, pitch)[1:]
+    assert sum(p != y for p, y in zip(plain, rulings, strict=True)) >= 20
+    anchored = lt._chain(
+        profile, {b0: 0.0}, [58.0] + [pitch] * (lt.ROWS - 1), 6, 0.02,
+        [float(y) for y in rulings], lt.ANCHOR_WEIGHT,
+    )[1:]  # fmt: skip
+    assert anchored == rulings
+
+
+def test_number_offset_prefers_the_regular_ruling_offset():
+    numbers = np.arange(300.0, 300 + 27 * 46, 46)
+    profile = np.zeros(1700)
+    rng = np.random.default_rng(1)
+    for n in numbers:
+        profile[int(n + 4)] = 0.4  # printed ruling, always 4 px below the number
+        profile[int(n - rng.integers(2, 9))] = 0.9  # strike-through, stronger, scattered
+    assert lt.number_offset(profile, numbers) == 4.0
+
+
+def test_truncation_and_second_entry_flags():
+    img = np.full((300, 300), 0, np.uint8)
+    rulings = np.zeros_like(img)
+    cv2.line(img, (100, 140), (100, 200), 255, 2)  # stroke crossing the bottom edge
+    assert lt.truncation(img, rulings, (50, 50, 250, 170)) == ["truncated_bottom"]
+    assert lt.truncation(img, rulings, (50, 50, 250, 250)) == []
+
+    page = make_page()
+    grid = lt.detect_grid(page)
+    binary = lt.binarize(cv2.cvtColor(page, cv2.COLOR_BGR2GRAY))
+    ink = cv2.bitwise_and(binary, cv2.bitwise_not(lt.grid_mask(binary.shape, grid)))
+    assert lt.second_entry_coverage(ink, grid, 20) < lt.SECOND_ENTRY_COVERAGE
+    y = TRUE_ROWS[20] + 11
+    cv2.putText(
+        page, "1879 Dec 31", (TRUE_COLS[3] + 2, y), cv2.FONT_HERSHEY_PLAIN, 0.8, (30, 30, 60), 1
+    )
+    binary = lt.binarize(cv2.cvtColor(page, cv2.COLOR_BGR2GRAY))
+    ink = cv2.bitwise_and(binary, cv2.bitwise_not(lt.grid_mask(binary.shape, grid)))
+    assert lt.second_entry_coverage(ink, grid, 20) >= lt.SECOND_ENTRY_COVERAGE
+
+
+def test_v3_cells_keep_geometry_and_content_flags_apart():
+    img = make_page()
+    grid, _ = lt.detect_grid_v3(img, seams=[])
+    scored = lt.score_cells_v3(img, grid, *lt.BIRTH_YEAR_COLUMN)
+    assert [c.row for c, _, _ in scored] == list(range(1, 28))
+    assert all(c.geometric_status == "verified" for c, _, _ in scored)
+    assert all(not any(f.startswith("truncated") for f in c.flags) for c, _, _ in scored)
+
+
+def test_jpeg_facts_reads_quality_and_subsampling(tmp_path):
+    import io
+
+    from swedish_htr import ledger_study
+
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 48), (200, 170, 120)).save(buf, "JPEG", quality=75, subsampling=2)
+    facts = ledger_study.jpeg_facts(buf.getvalue())
+    assert (facts["width"], facts["height"], facts["chroma_subsampling"]) == (64, 48, "4:2:0")
+    assert abs(facts["ijg_equivalent_quality"] - 75) <= 2
