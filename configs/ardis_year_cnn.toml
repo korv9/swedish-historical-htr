@@ -1,0 +1,19 @@
+# Sprint 1.2 baseline: four-head year CNN on ARDIS, grouped split (docs/sprints/htr/1.2-baseline-cnn-year-recognition.md).
+
+[data]
+split_file = "configs/splits/ardis-v1.json"
+scheme = "grouped"                     # grouped | cross_part
+suspected_label_errors = "docs/datasets/ardis-suspected-label-errors.csv"
+
+[train]
+seed = 1
+epochs = 30
+batch_size = 64
+lr = 0.001
+weight_decay = 0.0001
+dropout = 0.3
+augment = true
+
+[smoke]
+train_images = 512
+val_images = 256
