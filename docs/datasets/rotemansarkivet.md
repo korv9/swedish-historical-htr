@@ -11,7 +11,17 @@ Read-only inspection of two owner-supplied PDFs, made on 2026-12-22. No extracti
 
 The register spreads give roughly 100 px per printed row and 15–40 px per narrow column. That is enough for detecting the ruling, but small for single digits: a birth-year cell is about 60×35 px, while ARDIS images have a median of 250×116.
 
-**Licence and personal data:** `UNKNOWN`. Before any use beyond inspection, record the source, the archive's terms, and whether names and dates of these individuals may be processed and published.
+## Source, licence and attribution
+
+`[USER]` 2026-12-22 reviewed the source page; facts below as stated there (read 2026-12-22).
+
+- **Source:** Stockholmskällan, post 8502, *August Strindberg i Stockholms folkbokföring under 1870-talet*, <https://stockholmskallan.stockholm.se/post/8502>. Three PDFs; two are used here:
+  - `rotemansarkivet-78-79.pdf` = *August Strindberg i Rotemansarkivet 1878-1879* (the download URL contains `H07393`; the cover stamp reads `07393`).
+  - `rotemansarkivet-78-79-en-sida.pdf` = *August Strindbergs mantalsuppgift för år 1870*.
+- **Archive:** Stockholms stadsarkiv. Object id as given: `SE_SSA_0032_Rotemansarkivet samt SE_SSA_Överståthållarämbetets mantalsuppgifter`. Creator field: Strindberg, August (1849–1912). Period 1869–1879.
+- **Licence:** CC BY ("Du får använda materialet fritt om du anger upphov"). The page gives no exact credit line. Use: *Source: Stockholms stadsarkiv, Rotemansarkivet, via Stockholmskällan (post 8502), CC BY.*
+- **Modifications:** none in this document. Any rendered page, crop, threshold or overlay derived from these scans must state the change next to the image (see the Sprint 1.4 record).
+- The PDFs stay out of Git (owner copies in `data/raw/`); derived figures may be published with the credit line above.
 
 ## Register layout (pages 2–16)
 
