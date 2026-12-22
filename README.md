@@ -1,6 +1,6 @@
 # swedish-historical-htr
 
-Machine learning research on handwritten text recognition (HTR) for historical Swedish archival documents. The code finds and reads handwritten fields in scanned 19th-century Swedish population registers. Everything runs on a CPU and is reproducible from versioned configs.
+Machine learning research on handwritten text recognition (HTR) for historical Swedish archival documents. The code recognises handwritten years on the ARDIS benchmark and locates handwritten fields in scanned 19th-century Swedish population registers; reading those register fields has not yet been validated. Everything runs on a CPU and is reproducible from versioned configs.
 
 ![From a scanned register page to extracted birth-year cells](docs/figures/ledger-07393/00_overview.jpg)
 
@@ -11,9 +11,10 @@ Machine learning research on handwritten text recognition (HTR) for historical S
 | [1.2](docs/sprints/htr/1.2-baseline-cnn-year-recognition.md) | Read handwritten years ([ARDIS](https://github.com/ardisdataset/ARDIS) date strings) with a four-head CNN | **91.10 %** exact year (1,362 / 1,495), 95 % CI 89.55–92.44 | Held-out test split grouped by parish (`ardis-v1`), single seed |
 | [1.4](docs/sprints/htr/1.4-table-extraction-row-alignment.md) | Locate the table grid and cut out the birth-year cell of each row (Stockholm register, ledger 07393) | **v1:** 76 / 81 rows indexed correctly on the 3 reserved folios it processed; it failed on the 4th (0 / 27, header not found) | **Held out:** 4 reserved folios, code frozen before the run, annotations by the agent (not yet checked by a human) |
 | 1.4 | Same, after fixing the v1 failure | **v2:** 4 / 4 folios, 99 / 108 rows; 405 cells from all 15 folios | **Post hoc, not held out:** the reserved folios had been inspected |
+| [1.5](docs/sprints/htr/1.5-robust-segmentation-weak-labels.md) | Row boundaries robust to strike-throughs (printed row numbers as anchors), flags for truncated and two-person rows | **v3:** boundaries > 4 px from the ruling 2 / 61 (v1 and v2: 12 / 61); wrongly accepted cells 1 / 57 (v1 and v2: 12 / 54) | **Development, not held out:** every folio had been seen; folios annotated by the agent after v3 was frozen; no human verification |
 
 - 1.4 measures geometry only. No cell has been transcribed. Birth years in the matching SwedPop register record are weak labels: none is verified, and that linkage data stays local.
-- Known 1.4 failures: strike-throughs read as rulings, two people written in one row, and the bottom row at the image edge ([details](docs/datasets/ledger-07393-table-extraction.md#phase-6-evaluation)).
+- Known 1.4 failures: strike-throughs read as rulings, two people written in one row, and the bottom row at the image edge ([details](docs/datasets/ledger-07393-table-extraction.md#phase-6-evaluation)). Sprint 1.5 fixes the first and flags the second without splitting rows ([details](docs/datasets/ledger-07393-v3-segmentation.md)).
 
 | Reconstructed grid (v2) | Extracted birth-year cells (v2) |
 |---|---|

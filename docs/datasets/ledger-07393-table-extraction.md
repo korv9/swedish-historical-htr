@@ -2,6 +2,8 @@
 
 This is a classical computer-vision pipeline. It reconstructs the printed table of a Rotemansarkivet ward ledger and extracts the handwritten birth-year cell (column 4) of each printed row. Each cell can then be linked to SwedPop records through `ROTEMAN_ID`.
 
+Sprint 1.5 follow-up (v3 rows, strike-through flags, content flags, blind review): [ledger-07393-v3-segmentation.md](ledger-07393-v3-segmentation.md).
+
 - Code: [ledger_table.py](../../src/swedish_htr/ledger_table.py) (computer vision) and [ledger_pilot.py](../../src/swedish_htr/ledger_pilot.py) (run, alignment, evaluation, figures).
 - Configuration: [configs/ledger_07393.toml](../../configs/ledger_07393.toml).
 - Annotation: [configs/annotations/ledger-07393-geometry.json](../../configs/annotations/ledger-07393-geometry.json).

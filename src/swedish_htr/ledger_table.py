@@ -201,23 +201,33 @@ def _spacing(profile: np.ndarray, lo: int, hi: int) -> float:
     return float(max(lags, key=lambda lag: float(np.dot(body[:-lag], body[lag:]))))
 
 
-def place_rows(
-    profile: np.ndarray, b0: int, pitch: float, first: float = 58.0, weight: float = 0.02
+def _chain(
+    profile: np.ndarray,
+    starts: dict[int, float],
+    nominals: list[float],
+    window: int,
+    weight: float,
+    prior: list[float | None] | None = None,
+    prior_weight: float = 0.0,
+    prior_cap: float = 100.0,
 ) -> list[int]:
-    """Globally place B1..B27 below B0 by dynamic programming: maximise ruling evidence
-    minus a quadratic penalty on deviations from the expected row height."""
+    """Dynamic programming over a chain of positions: maximise profile evidence minus a
+    quadratic penalty on step deviations from `nominals` and, optionally, a capped quadratic
+    penalty on the distance of position k+1 to `prior[k]`. Returns start plus one per step."""
     n = len(profile)
-    score = {b0: 0.0}
+    score = dict(starts)
     back: list[dict[int, int]] = []
-    for k in range(1, ROWS + 1):
-        nominal = first if k == 1 else pitch
+    for k, nominal in enumerate(nominals):
+        target = prior[k] if prior is not None else None
         nxt: dict[int, float] = {}
         arg: dict[int, int] = {}
         for y, s in score.items():
-            for d in range(int(nominal) - 6, int(nominal) + 7):
+            for d in range(int(nominal) - window, int(nominal) + window + 1):
                 t = y + d
                 evidence = float(profile[t]) if t < n else 0.0
                 v = s + evidence - weight * (d - nominal) ** 2
+                if target is not None:
+                    v -= prior_weight * min((t - target) ** 2, prior_cap)
                 if v > nxt.get(t, -1e9):
                     nxt[t], arg[t] = v, y
         score = nxt
@@ -230,6 +240,14 @@ def place_rows(
     return path[::-1]
 
 
+def place_rows(
+    profile: np.ndarray, b0: int, pitch: float, first: float = 58.0, weight: float = 0.02
+) -> list[int]:
+    """Globally place B1..B27 below B0 by dynamic programming: maximise ruling evidence
+    minus a quadratic penalty on deviations from the expected row height."""
+    return _chain(profile, {b0: 0.0}, [first] + [pitch] * (ROWS - 1), 6, weight)
+
+
 def detect_rows(h: np.ndarray, columns: list[Line]) -> tuple[list[Line], list[str], float]:
     """Place B0..B27: header rule as anchor, dynamic programming over the ruling profile,
     then per-band refinement. Boundaries without nearby ruling evidence are flagged."""
@@ -240,27 +258,7 @@ def detect_rows(h: np.ndarray, columns: list[Line]) -> tuple[list[Line], list[st
         _row_profile(h, columns, 4, 7, slice(0, height)),
     ]
     combined = np.clip((bands[0][0] + bands[1][0]) / 2, 0, 1)
-    found = peaks(combined, 0.3, 12)
-    # Header: the strongest pair of rules 15-25 px apart in the top 400 px is the top
-    # double rule; the header bottom (B0) is the strongest rule 100-130 px below it.
-    # v2 (post-evaluation): v1 took the first pair 18-24 px apart anywhere on the page and
-    # failed on a reserved folio whose double rule is 17 px apart.
-    pairs = [
-        (combined[p] + combined[q], p)
-        for p in found
-        for q in found
-        if p < 400 and 15 <= q - p <= 25
-    ]
-    top = max(pairs)[1] if pairs else None
-    if top is None:
-        raise LedgerTableError("header double rule not found")
-    window = combined[top + 100 : top + 131]
-    if window.size == 0:
-        raise LedgerTableError(
-            f"header bottom rule search window outside the image (double rule at y={top})"
-        )
-    b0 = top + 100 + int(np.argmax(window))
-    pitch = _spacing(combined, b0 + 60, min(height, b0 + 60 + 20 * 46))
+    b0, pitch = _header(combined, height)
     path = place_rows(combined, b0, pitch)
     xs = [bands[0][1], bands[1][1]]
     per_band = [
@@ -286,12 +284,186 @@ def detect_rows(h: np.ndarray, columns: list[Line]) -> tuple[list[Line], list[st
     return rows, flags, pitch
 
 
+def _header(combined: np.ndarray, height: int) -> tuple[int, float]:
+    """B0 (header bottom rule) and the row pitch from the combined ruling profile."""
+    found = peaks(combined, 0.3, 12)
+    # Header: the strongest pair of rules 15-25 px apart in the top 400 px is the top
+    # double rule; the header bottom (B0) is the strongest rule 100-130 px below it.
+    # v2 (post-evaluation): v1 took the first pair 18-24 px apart anywhere on the page and
+    # failed on a reserved folio whose double rule is 17 px apart.
+    pairs = [
+        (combined[p] + combined[q], p)
+        for p in found
+        for q in found
+        if p < 400 and 15 <= q - p <= 25
+    ]
+    top = max(pairs)[1] if pairs else None
+    if top is None:
+        raise LedgerTableError("header double rule not found")
+    window = combined[top + 100 : top + 131]
+    if window.size == 0:
+        raise LedgerTableError(
+            f"header bottom rule search window outside the image (double rule at y={top})"
+        )
+    b0 = top + 100 + int(np.argmax(window))
+    return b0, _spacing(combined, b0 + 60, min(height, b0 + 60 + 20 * 46))
+
+
 def detect_grid(image: np.ndarray) -> Grid:
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     h, v = line_masks(binarize(gray))
     columns, cflags = detect_columns(v, 300, min(gray.shape[0] - 20, 1350))
     rows, rflags, spacing = detect_rows(h, columns)
     return Grid(columns, rows, cflags + rflags, spacing)
+
+
+# --- v3 (Sprint 1.5): row-number anchors, a third ruling band, strike-through flags ---------
+
+# Thresholds of v3, chosen on folios already inspected in Sprint 1.4 (development values).
+NUMBER_CLIP, NUMBER_WEIGHT = 4.0, 0.05  # row-number DP: profile cap and step penalty
+NUMBER_MIN_STRENGTH = 1.0  # mean ink pixels per scan line at a number centre
+ANCHOR_WEIGHT = 0.05  # prior pull of the number-predicted boundary in the row DP
+BAND_DISAGREEMENT_PX = 4.0
+ANCHOR_DISAGREEMENT_PX = 6.0
+NUMBER_OFFSET_RANGE_PX = 15.0  # search range of boundary minus number centre
+NUMBER_OFFSET_MIN_SUPPORT = 8.0  # kernel-density height: about 8 rows must agree
+
+
+def row_number_centres(
+    binary: np.ndarray, col0: Line, b0: float, pitch: float
+) -> tuple[np.ndarray, np.ndarray]:
+    """Centres (y) of the 27 printed row numbers left of the column-1 border, and the ink
+    strength at each centre. The numbers are printed, so they are an anchor independent of
+    the rulings and of the handwriting."""
+    height = binary.shape[0]
+    xs = np.round([col0.at(y) for y in range(height)]).astype(int)
+    profile = np.array(
+        [binary[y, max(0, x - 13) : max(0, x - 3)].sum() / 255 for y, x in enumerate(xs)]
+    )
+    profile = np.minimum(np.convolve(profile, np.ones(5) / 5, "same"), NUMBER_CLIP)
+    # Row 1 is 58 px tall and its number sits a few px above its lower ruling.
+    starts = {y: float(profile[y]) for y in range(int(b0) + 35, min(height, int(b0) + 76))}
+    path = _chain(profile, starts, [pitch] * (ROWS - 1), 8, NUMBER_WEIGHT)
+    centres, strength = [], []
+    for y in path:
+        lo, hi = max(0, y - 5), min(height, y + 6)
+        w = profile[lo:hi]
+        c = float((np.arange(lo, hi) * w).sum() / w.sum()) if w.sum() > 0 else float(y)
+        centres.append(c)
+        strength.append(float(profile[min(height - 1, round(c))]))
+    return np.array(centres), np.array(strength)
+
+
+def number_offset(combined: np.ndarray, numbers: np.ndarray) -> float | None:
+    """Page offset from printed row-number centres to their lower ruling.
+
+    Printed numbers and printed rulings keep one offset per page, while strike-throughs sit
+    at a different height on every row. The offset is therefore the mode (Gaussian kernel,
+    sigma 1 px) of ruling-peak minus number-centre differences, not their median.
+    (Sprint 1.5 development: the median of a first DP pass inherited the strike-through
+    bias on folio 13, and the most total evidence chose regular strikes on folio 10.)"""
+    peak_ys = np.array(peaks(combined, 0.25, 3), float)
+    diffs = (peak_ys[None, :] - numbers[:, None]).ravel()
+    diffs = diffs[np.abs(diffs) <= NUMBER_OFFSET_RANGE_PX]
+    if diffs.size == 0:
+        return None
+    grid = np.arange(-NUMBER_OFFSET_RANGE_PX, NUMBER_OFFSET_RANGE_PX + 0.01, 0.5)
+    density = np.exp(-0.5 * (diffs[None, :] - grid[:, None]) ** 2).sum(1)
+    best = int(np.argmax(density))
+    return float(grid[best]) if density[best] >= NUMBER_OFFSET_MIN_SUPPORT else None
+
+
+def _band_c(
+    h: np.ndarray, columns: list[Line], seams: list[int]
+) -> tuple[np.ndarray, float] | None:
+    """Ruling profile of column 8, right of the date columns, where strike-throughs of the
+    entries usually end. It stops before the first scan seam: rows shift across a seam."""
+    ymid = h.shape[0] / 2
+    x0 = int(columns[7].at(ymid)) + 6
+    x1 = min([x0 + 200, h.shape[1]] + [s - 4 for s in seams if s > x0])
+    if x1 - x0 < 60:
+        return None
+    return h[:, x0:x1].sum(1) / 255 / (x1 - x0), (x0 + x1) / 2
+
+
+def detect_rows_v3(
+    h: np.ndarray, binary: np.ndarray, columns: list[Line], seams: list[int]
+) -> tuple[list[Line], list[str], float, dict]:
+    """v3 rows: v2 header and pitch; DP over three ruling bands with a soft prior from the
+    printed row numbers; each boundary fitted with the page slope; disagreements flagged."""
+    flags: list[str] = []
+    height = h.shape[0]
+    bands = [
+        _row_profile(h, columns, 1, 2, slice(0, height)),
+        _row_profile(h, columns, 4, 7, slice(0, height)),
+    ]
+    b0, pitch = _header(np.clip((bands[0][0] + bands[1][0]) / 2, 0, 1), height)
+    c = _band_c(h, columns, seams)
+    if c is not None:
+        bands.append(c)
+    combined = np.clip(np.mean([b[0] for b in bands], axis=0), 0, 1)
+    numbers, strength = row_number_centres(binary, columns[0], b0, pitch)
+    usable = (strength >= NUMBER_MIN_STRENGTH) & (numbers < height - 2)
+    delta = number_offset(combined, numbers[usable]) if usable.sum() >= 10 else None
+    if delta is None:
+        flags.append("row_numbers_unusable")
+    prior: list[float | None] = [
+        float(n + delta) if delta is not None and u else None
+        for n, u in zip(numbers, usable, strict=True)
+    ]
+    path = _chain(combined, {b0: 0.0}, [58.0] + [pitch] * (ROWS - 1), 6, 0.02, prior, ANCHOR_WEIGHT)
+    xs = [b[1] for b in bands]
+    per_band = [
+        [_refine(b[0], y, 3, 0.25) if y < height - 2 else None for y in path] for b in bands
+    ]
+    slopes = []
+    for k in range(len(path)):
+        pts = [(xs[i], per_band[i][k]) for i in range(len(bands)) if per_band[i][k] is not None]
+        if len(pts) >= 2 and pts[-1][0] - pts[0][0] > 150:
+            slopes.append(np.polyfit(*zip(*pts, strict=True), 1)[0])
+    slope = float(np.median(slopes)) if slopes else 0.0
+    x_mid = float(np.mean(xs))
+    rows = []
+    for k, y in enumerate(path):
+        pts = [
+            (xs[i], float(per_band[i][k])) for i in range(len(bands)) if per_band[i][k] is not None
+        ]
+        if pts:
+            a = float(np.median([py - slope * px for px, py in pts]))
+            spread = max(abs(py - (a + slope * px)) for px, py in pts)
+            rows.append(Line(a, slope, len(pts), round(spread, 1)))
+            if spread > BAND_DISAGREEMENT_PX:
+                flags.append(f"row_boundary_{k}_band_disagreement")
+            if [i for i in range(len(bands)) if per_band[i][k] is not None] == [1]:
+                flags.append(f"row_boundary_{k}_date_band_only")
+        else:
+            rows.append(Line(y - slope * x_mid, slope, 0))
+            flags.append(f"row_boundary_{k}_interpolated")
+        if (
+            k >= 1
+            and prior[k - 1] is not None
+            and abs(rows[k].at(x_mid) - prior[k - 1]) > ANCHOR_DISAGREEMENT_PX
+        ):
+            flags.append(f"row_boundary_{k}_anchor_disagreement")
+        if y >= height - 2:
+            flags.append(f"row_boundary_{k}_outside_image")
+    diagnostics = {
+        "row_number_centres": [round(float(n), 1) for n in numbers],
+        "row_number_strength": [round(float(s), 2) for s in strength],
+        "number_to_boundary_offset": None if delta is None else round(delta, 1),
+        "row_slope": round(slope, 5),
+        "bands": len(bands),
+    }
+    return rows, flags, pitch, diagnostics
+
+
+def detect_grid_v3(image: np.ndarray, seams: list[int]) -> tuple[Grid, dict]:
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    binary = binarize(gray)
+    h, v = line_masks(binary)
+    columns, cflags = detect_columns(v, 300, min(gray.shape[0] - 20, 1350))
+    rows, rflags, spacing, diagnostics = detect_rows_v3(h, binary, columns, seams)
+    return Grid(columns, rows, cflags + rflags, spacing), diagnostics
 
 
 def _intersect(row: Line, col: Line) -> tuple[float, float]:
@@ -428,6 +600,113 @@ def score_cells(image: np.ndarray, grid: Grid, left: int, right: int) -> list[Ce
             )
         )
     return cells
+
+
+GEOMETRY_PENALTIES = {  # v3: boundary flag -> confidence penalty (development values)
+    "interpolated": 0.3,
+    "band_disagreement": 0.3,
+    "anchor_disagreement": 0.4,
+    "date_band_only": 0.1,
+}
+SECOND_ENTRY_ZONE = (3, 16)  # px below the lower ruling: a second person is written here
+SECOND_ENTRY_COVERAGE = 0.3  # share of date-column x positions with ink in that zone
+
+
+def crop_box(image_shape: tuple[int, ...], cell: Cell) -> tuple[int, int, int, int]:
+    """The axis-aligned box `crop` cuts (bbox plus WRITING_BAND margins, clipped)."""
+    mx, top, bottom = WRITING_BAND
+    x0, y0, x1, y1 = cell.bbox
+    hgt, wid = image_shape[:2]
+    return max(0, x0 - mx), max(0, y0 - top), min(wid, x1 + mx), min(hgt, y1 + bottom)
+
+
+def truncation(
+    binary: np.ndarray, rulings: np.ndarray, box: tuple[int, int, int, int]
+) -> list[str]:
+    """Edges of the crop that cut through handwriting: a stroke component that lies mostly
+    inside the crop (40-95 % of its pixels) but crosses that edge."""
+    x0, y0, x1, y1 = box
+    pad = 15
+    hgt, wid = binary.shape
+    ox, oy = max(0, x0 - pad), max(0, y0 - pad)
+    ink = cv2.bitwise_and(binary, cv2.bitwise_not(rulings))[
+        oy : min(hgt, y1 + pad), ox : min(wid, x1 + pad)
+    ]
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
+    inside = np.zeros_like(labels, bool)
+    inside[y0 - oy : y1 - oy, x0 - ox : x1 - ox] = True
+    flags = set()
+    for i in range(1, n):
+        if stats[i, cv2.CC_STAT_AREA] < 15:
+            continue
+        comp = labels == i
+        share = (comp & inside).sum() / stats[i, cv2.CC_STAT_AREA]
+        if not 0.4 <= share < 0.95:
+            continue
+        cx, cy, cw, ch = (stats[i, k] for k in range(4))
+        cx, cy = cx + ox, cy + oy
+        if cy < y0:
+            flags.add("truncated_top")
+        if cy + ch > y1:
+            flags.add("truncated_bottom")
+        if cx < x0 or cx + cw > x1:
+            flags.add("truncated_side")
+    return sorted(flags)
+
+
+def second_entry_coverage(ink: np.ndarray, grid: Grid, row: int) -> float:
+    """Share of x positions in the date columns (4-6) with handwriting just below row `row`'s
+    lower ruling. Clerks wrote a second person of the same printed row there, in a smaller
+    hand; otherwise the zone holds only thin descenders and ascenders. `ink` is the binary
+    image without the fitted rulings. Strike-through strokes count as ink, which lowers the
+    precision; removing them also removed struck second entries (Sprint 1.5 comparison
+    against the local register sub-row counts), so the flag only marks rows for review."""
+    if row >= ROWS:
+        return 0.0
+    lower = grid.rows[row]
+    x0 = int(grid.columns[3].at(lower.a)) + 3
+    x1 = int(grid.columns[6].at(lower.a)) - 3
+    hits = 0
+    for x in range(x0, x1):
+        y = lower.at(x)
+        a, b = int(y + SECOND_ENTRY_ZONE[0]), int(y + SECOND_ENTRY_ZONE[1])
+        if 0 <= a < b <= ink.shape[0] and ink[a:b, x].any():
+            hits += 1
+    return hits / max(1, x1 - x0)
+
+
+def score_cells_v3(
+    image: np.ndarray, grid: Grid, left: int, right: int
+) -> list[tuple[Cell, list[str], float]]:
+    """v2 cell scoring plus v3 boundary flags in the geometric confidence, and separate
+    content flags (truncation, possible second entry) that do not change the geometry status.
+    Returns (cell, content_flags, second_entry_coverage)."""
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    binary = binarize(gray)
+    rulings = grid_mask(binary.shape, grid)
+    ink = cv2.bitwise_and(binary, cv2.bitwise_not(rulings))
+    out = []
+    for cell in score_cells(image, grid, left, right):
+        confidence = cell.confidence
+        for k in (cell.row - 1, cell.row):
+            for kind, penalty in GEOMETRY_PENALTIES.items():
+                if kind == "interpolated":
+                    continue  # already in the v2 confidence
+                if f"row_boundary_{k}_{kind}" in grid.flags:
+                    cell.flags.append(f"boundary_{k}_{kind}")
+                    confidence -= penalty
+        if cell.geometric_status != "rejected":
+            cell.confidence = max(0.0, round(confidence, 2))
+            cell.geometric_status = "verified" if cell.confidence >= 0.8 else "uncertain"
+        content: list[str] = []
+        coverage = 0.0
+        if cell.geometric_status != "rejected":
+            content += truncation(binary, rulings, crop_box(image.shape, cell))
+            coverage = second_entry_coverage(ink, grid, cell.row)
+            if coverage >= SECOND_ENTRY_COVERAGE:
+                content.append("possible_second_entry")
+        out.append((cell, content, round(coverage, 3)))
+    return out
 
 
 def crop(
